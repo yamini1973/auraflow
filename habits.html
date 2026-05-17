@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraFlow – Habit Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    /* ── Habit-page styles ── */
+    .habits-layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 1.5rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 1rem 1.5rem 3rem;
+    }
+
+    /* Add habit panel */
+    .add-habit-panel {
+      padding: 1.8rem;
+      height: fit-content;
+      position: sticky;
+      top: 90px;
+    }
+
+    .add-habit-panel h2 {
+      font-family: 'Cinzel Decorative', cursive;
+      font-size: 1rem;
+      color: var(--lavender);
+      margin-bottom: 1.2rem;
+      letter-spacing: 0.5px;
+    }
+
+    .habit-form { display: flex; flex-direction: column; gap: 0.85rem; }
+
+    .emoji-picker {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.5rem;
+      margin: 0.25rem 0;
+    }
+
+    .emoji-opt {
+      font-size: 1.3rem;
+      height: 38px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      background: rgba(36,0,70,0.4);
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .emoji-opt:hover,
+    .emoji-opt.selected {
+      border-color: var(--violet);
+      background: rgba(157,78,221,0.2);
+      box-shadow: 0 0 12px rgba(157,78,221,0.3);
+    }
+
+    .form-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.25rem;
+    }
+
+    /* Stats summary */
+    .habits-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .summary-card {
+      padding: 1rem;
+      text-align: center;
+      border-radius: 14px;
+    }
+
+    .summary-num {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--lavender);
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .summary-lbl {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    /* Habit cards */
+    .habits-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .habit-card {
+      padding: 1.2rem 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      cursor: pointer;
+      transition: var(--transition);
+      animation: slide-in-left 0.4s ease both;
+    }
+
+    .habit-card.completed {
+      border-color: rgba(80,220,150,0.4);
+      background: rgba(80,220,150,0.06);
+    }
+
+    .habit-emoji {
+      font-size: 2rem;
+      min-width: 42px;
+      text-align: center;
+    }
+
+    .habit-info { flex: 1; min-width: 0; }
+
+    .habit-name {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.35rem;
+    }
+
+    .habit-meta {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .streak-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #ff8c42;
+      background: rgba(255,140,66,0.12);
+      border: 1px solid rgba(255,140,66,0.25);
+      padding: 0.2rem 0.6rem;
+      border-radius: 50px;
+    }
+
+    .habit-progress-bar {
+      margin-top: 0.5rem;
+    }
+
+    .habit-progress-bar .progress-wrap { height: 4px; }
+
+    .habit-actions { display: flex; gap: 0.4rem; align-items: center; }
+
+    .check-btn {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      border: 2px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-muted);
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+
+    .habit-card.completed .check-btn {
+      background: linear-gradient(135deg, #50dc96, #00c97a);
+      border-color: #50dc96;
+      color: #fff;
+      box-shadow: 0 0 15px rgba(80,220,150,0.5);
+    }
+
+    .check-btn:hover:not(.done) {
+      border-color: var(--violet);
+      color: var(--lavender);
+      box-shadow: 0 0 12px var(--glow-lavender);
+    }
+
+    /* Suggested habits chips */
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.4rem;
+    }
+
+    .suggestion-chip {
+      padding: 0.3rem 0.8rem;
+      border-radius: 50px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .suggestion-chip:hover {
+      border-color: var(--violet);
+      color: var(--lavender);
+      background: rgba(157,78,221,0.12);
+    }
+
+    @media (max-width: 768px) {
+      .habits-layout { grid-template-columns: 1fr; }
+      .add-habit-panel { position: static; }
+      .habits-summary { grid-template-columns: repeat(3,1fr); }
+    }
+    @media (max-width: 480px) {
+      .habits-summary { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="navbar">
+  <a href="index.html" class="nav-logo">✦ AuraFlow</a>
+  <ul class="nav-links" id="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="habits.html">Habits</a></li>
+    <li><a href="todo.html">To-Do</a></li>
+    <li><a href="about.html">About</a></li>
+  </ul>
+  <div class="nav-right">
+    <span class="nav-date" id="nav-date"></span>
+    <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()"><i class="fa-solid fa-moon"></i></button>
+    <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+
+<div class="page-header">
+  <h1>✦ Habit Tracker</h1>
+  <p>Build powerful routines. Track streaks. Become unstoppable.</p>
+</div>
+
+<div class="habits-layout">
+
+  <!-- Add Habit Panel -->
+  <aside class="glass-card add-habit-panel">
+    <h2>+ Add New Habit</h2>
+
+    <div class="habit-form">
+      <div>
+        <p class="form-label">Choose Icon</p>
+        <div class="emoji-picker" id="emoji-picker">
+          <button class="emoji-opt selected" data-emoji="💧">💧</button>
+          <button class="emoji-opt" data-emoji="📚">📚</button>
+          <button class="emoji-opt" data-emoji="🏃">🏃</button>
+          <button class="emoji-opt" data-emoji="🧘">🧘</button>
+          <button class="emoji-opt" data-emoji="🌙">🌙</button>
+          <button class="emoji-opt" data-emoji="🍎">🍎</button>
+          <button class="emoji-opt" data-emoji="✍️">✍️</button>
+          <button class="emoji-opt" data-emoji="🎨">🎨</button>
+          <button class="emoji-opt" data-emoji="🎵">🎵</button>
+          <button class="emoji-opt" data-emoji="🌿">🌿</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="form-label">Habit Name</p>
+        <input type="text" class="input-field" id="habit-input"
+               placeholder="e.g. Drink 8 glasses of water" maxlength="50" />
+      </div>
+
+      <div>
+        <p class="form-label">Quick Add</p>
+        <div class="suggestions">
+          <button class="suggestion-chip" onclick="quickAdd('Drink Water','💧')">💧 Drink Water</button>
+          <button class="suggestion-chip" onclick="quickAdd('Study','📚')">📚 Study</button>
+          <button class="suggestion-chip" onclick="quickAdd('Exercise','🏃')">🏃 Exercise</button>
+          <button class="suggestion-chip" onclick="quickAdd('Meditate','🧘')">🧘 Meditate</button>
+          <button class="suggestion-chip" onclick="quickAdd('Read','📖')">📖 Read</button>
+          <button class="suggestion-chip" onclick="quickAdd('Sleep Early','🌙')">🌙 Sleep Early</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="addHabit()" style="width:100%;justify-content:center">
+        <i class="fa-solid fa-plus"></i> Add Habit
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main>
+    <!-- Summary -->
+    <div class="habits-summary" id="habits-summary">
+      <div class="glass-card summary-card">
+        <div class="summary-num" id="total-habits">0</div>
+        <div class="summary-lbl">Total Habits</div>
+      </div>
+      <div class="glass-card summary-card">
+        <div class="summary-num" id="done-today">0</div>
+        <div class="summary-lbl">Done Today</div>
+      </div>
+      <div class="glass-card summary-card">
+        <div class="summary-num" id="completion-pct">0%</div>
+        <div class="summary-lbl">Completion</div>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="glass-card" style="padding:1.2rem 1.4rem; margin-bottom:1.25rem;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:0.6rem;font-size:0.85rem;color:var(--text-secondary)">
+        <span>Today's Progress</span>
+        <span id="habit-progress-text" style="color:var(--lavender);font-weight:600">0 / 0</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="habit-progress-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Habits list -->
+    <div class="habits-grid" id="habits-grid"></div>
+
+    <!-- Empty state -->
+    <div class="empty-state" id="habits-empty" style="display:none">
+      <i class="fa-solid fa-seedling"></i>
+      <p>No habits yet. Add your first habit and start your journey!</p>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <p>Designed and Developed with 💜 by <span>Mini</span> &nbsp;·&nbsp; AuraFlow © 2025</p>
+</footer>
+
+<button class="music-btn" onclick="openLofi()" title="Listen to Lo-fi">
+  <i class="fa-solid fa-headphones"></i>
+</button>
+
+<script src="script.js"></script>
+<script>
+  /* ── Habit Tracker Logic ── */
+  let habits = loadData('auraflow-habits', []);
+  let selectedEmoji = '💧';
+  const TODAY = new Date().toDateString();
+
+  /* Emoji picker */
+  document.getElementById('emoji-picker').addEventListener('click', e => {
+    const btn = e.target.closest('.emoji-opt');
+    if (!btn) return;
+    document.querySelectorAll('.emoji-opt').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedEmoji = btn.dataset.emoji;
+  });
+
+  /* Enter key to add */
+  document.getElementById('habit-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addHabit();
+  });
+
+  function quickAdd(name, emoji) {
+    document.getElementById('habit-input').value = name;
+    selectedEmoji = emoji;
+    document.querySelectorAll('.emoji-opt').forEach(b => {
+      b.classList.toggle('selected', b.dataset.emoji === emoji);
+    });
+    addHabit();
+  }
+
+  function addHabit() {
+    const input = document.getElementById('habit-input');
+    const name  = input.value.trim();
+    if (!name) { input.focus(); input.style.borderColor = 'var(--neon-pink)'; return; }
+
+    // Check duplicate
+    if (habits.find(h => h.name.toLowerCase() === name.toLowerCase())) {
+      input.style.borderColor = 'var(--neon-pink)';
+      input.placeholder = 'Habit already exists!';
+      setTimeout(() => { input.style.borderColor = ''; input.placeholder = 'e.g. Drink 8 glasses of water'; }, 1800);
+      return;
+    }
+
+    const habit = {
+      id: Date.now(),
+      name,
+      emoji: selectedEmoji,
+      streak: 0,
+      completedDates: [],
+      createdAt: new Date().toISOString()
+    };
+
+    habits.push(habit);
+    saveHabits();
+    input.value = '';
+    input.style.borderColor = '';
+    renderHabits();
+  }
+
+  function toggleHabit(id) {
+    const habit = habits.find(h => h.id === id);
+    if (!habit) return;
+
+    const doneToday = habit.completedDates.includes(TODAY);
+
+    if (doneToday) {
+      // Unmark
+      habit.completedDates = habit.completedDates.filter(d => d !== TODAY);
+      habit.streak = Math.max(0, habit.streak - 1);
+    } else {
+      // Mark done
+      habit.completedDates.push(TODAY);
+      habit.streak = calcStreak(habit);
+    }
+
+    saveHabits();
+    renderHabits();
+  }
+
+  function calcStreak(habit) {
+    // Count consecutive days ending today
+    let streak = 0;
+    let d = new Date();
+    while (true) {
+      const ds = d.toDateString();
+      if (habit.completedDates.includes(ds)) {
+        streak++;
+        d.setDate(d.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  function deleteHabit(id) {
+    habits = habits.filter(h => h.id !== id);
+    saveHabits();
+    renderHabits();
+  }
+
+  function saveHabits() {
+    saveData('auraflow-habits', habits);
+  }
+
+  function renderHabits() {
+    const grid  = document.getElementById('habits-grid');
+    const empty = document.getElementById('habits-empty');
+    const today = habits.filter(h => h.completedDates.includes(TODAY)).length;
+    const total = habits.length;
+
+    // Summary
+    document.getElementById('total-habits').textContent = total;
+    document.getElementById('done-today').textContent   = today;
+    document.getElementById('completion-pct').textContent = total ? Math.round((today / total) * 100) + '%' : '0%';
+
+    // Progress bar
+    const pct = total ? (today / total) * 100 : 0;
+    document.getElementById('habit-progress-bar').style.width = pct + '%';
+    document.getElementById('habit-progress-text').textContent = `${today} / ${total}`;
+
+    if (total === 0) {
+      grid.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    grid.innerHTML = habits.map((h, i) => {
+      const done    = h.completedDates.includes(TODAY);
+      const weekPct = calcWeekPct(h);
+
+      return `
+        <div class="glass-card habit-card ${done ? 'completed' : ''}"
+             style="animation-delay:${i * 0.07}s"
+             id="habit-${h.id}">
+          <button class="check-btn ${done ? 'done' : ''}" onclick="toggleHabit(${h.id})" title="${done ? 'Unmark' : 'Mark done'}">
+            ${done ? '<i class="fa-solid fa-check"></i>' : '<i class="fa-regular fa-circle"></i>'}
+          </button>
+          <div class="habit-emoji">${h.emoji}</div>
+          <div class="habit-info">
+            <div class="habit-name" style="${done ? 'text-decoration:line-through;opacity:0.6' : ''}">${escHtml(h.name)}</div>
+            <div class="habit-meta">
+              <span class="streak-pill"><i class="fa-solid fa-fire"></i> ${h.streak} day streak</span>
+              ${done ? '<span class="badge badge-green"><i class="fa-solid fa-check"></i> Done today</span>' : ''}
+            </div>
+            <div class="habit-progress-bar" style="margin-top:0.5rem">
+              <div class="progress-wrap">
+                <div class="progress-bar" style="width:${weekPct}%"></div>
+              </div>
+              <div style="font-size:0.7rem;color:var(--text-muted);margin-top:0.3rem">
+                ${weekPct}% last 7 days
+              </div>
+            </div>
+          </div>
+          <div class="habit-actions">
+            <button class="btn btn-danger btn-icon" onclick="deleteHabit(${h.id})" title="Delete">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function calcWeekPct(habit) {
+    let count = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      if (habit.completedDates.includes(d.toDateString())) count++;
+    }
+    return Math.round((count / 7) * 100);
+  }
+
+  function escHtml(s) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(s));
+    return d.innerHTML;
+  }
+
+  // Init
+  renderHabits();
+</script>
+</body>
+</html>

@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraFlow – To-Do List</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    /* ── To-Do page styles ── */
+    .todo-container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 0 1.5rem 4rem;
+    }
+
+    /* Add task box */
+    .add-task-box {
+      padding: 1.6rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .add-task-row {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .add-task-row .input-field { border-radius: 50px; }
+
+    .priority-selector {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .priority-selector label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .priority-btn {
+      padding: 0.3rem 0.75rem;
+      border-radius: 50px;
+      border: 1.5px solid transparent;
+      background: rgba(36,0,70,0.5);
+      font-size: 0.78rem;
+      cursor: pointer;
+      font-family: 'Outfit', sans-serif;
+      transition: var(--transition);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .priority-btn.p-low.active    { border-color: #50dc96; color: #50dc96; background: rgba(80,220,150,0.1); }
+    .priority-btn.p-medium.active { border-color: var(--lavender); color: var(--lavender); background: rgba(199,125,255,0.1); }
+    .priority-btn.p-high.active   { border-color: var(--neon-pink); color: var(--neon-pink); background: rgba(255,110,247,0.1); }
+
+    .priority-btn:hover { border-color: var(--violet); color: var(--text-secondary); }
+
+    /* Filters */
+    .filter-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filter-row span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+      margin-right: 0.25rem;
+    }
+
+    .filter-btn {
+      padding: 0.35rem 0.9rem;
+      border-radius: 50px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      cursor: pointer;
+      font-family: 'Outfit', sans-serif;
+      transition: var(--transition);
+      font-weight: 500;
+    }
+
+    .filter-btn.active {
+      background: rgba(157,78,221,0.2);
+      border-color: var(--violet);
+      color: var(--lavender);
+    }
+
+    .filter-btn:hover { border-color: var(--violet); }
+
+    /* Stats bar */
+    .todo-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .todo-stat {
+      padding: 0.9rem;
+      text-align: center;
+      border-radius: 14px;
+    }
+
+    .todo-stat-num {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--lavender);
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .todo-stat-lbl {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    /* Progress section */
+    .progress-section {
+      padding: 1.2rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.7rem;
+    }
+
+    .progress-header span {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .progress-pct {
+      color: var(--lavender);
+      font-weight: 700;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    /* Task list */
+    .tasks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.9rem;
+      padding: 1.1rem 1.3rem;
+      border-radius: var(--card-radius);
+      transition: var(--transition);
+      animation: slide-in-left 0.35s ease both;
+      position: relative;
+    }
+
+    .task-item.done {
+      opacity: 0.65;
+      border-color: rgba(80,220,150,0.3) !important;
+    }
+
+    .task-item.removing {
+      animation: none;
+      opacity: 0;
+      transform: translateX(-20px);
+      transition: all 0.3s ease;
+    }
+
+    /* Custom checkbox */
+    .task-checkbox {
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--glass-border);
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: var(--transition);
+      color: transparent;
+      font-size: 0.75rem;
+    }
+
+    .task-item.done .task-checkbox {
+      background: linear-gradient(135deg, #50dc96, #00c97a);
+      border-color: #50dc96;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(80,220,150,0.5);
+    }
+
+    .task-content { flex: 1; min-width: 0; }
+
+    .task-text {
+      font-size: 0.97rem;
+      color: var(--text-primary);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .task-bottom {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-top: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .task-date {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Priority dots */
+    .priority-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+
+    .priority-dot.low    { background: #50dc96; box-shadow: 0 0 6px rgba(80,220,150,0.6); }
+    .priority-dot.medium { background: var(--lavender); box-shadow: 0 0 6px var(--glow-lavender); }
+    .priority-dot.high   { background: var(--neon-pink); box-shadow: 0 0 6px var(--glow-pink); }
+
+    .task-actions {
+      display: flex;
+      gap: 0.35rem;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Edit input */
+    .edit-input {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid var(--violet);
+      color: var(--text-primary);
+      outline: none;
+      width: 100%;
+      padding: 0.2rem 0;
+    }
+
+    @media (max-width: 600px) {
+      .add-task-row { flex-direction: column; }
+      .todo-stats { grid-template-columns: repeat(3,1fr); }
+    }
+    @media (max-width: 420px) {
+      .todo-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+
+<nav class="navbar">
+  <a href="index.html" class="nav-logo">✦ AuraFlow</a>
+  <ul class="nav-links" id="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="habits.html">Habits</a></li>
+    <li><a href="todo.html">To-Do</a></li>
+    <li><a href="about.html">About</a></li>
+  </ul>
+  <div class="nav-right">
+    <span class="nav-date" id="nav-date"></span>
+    <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()"><i class="fa-solid fa-moon"></i></button>
+    <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+  </div>
+</nav>
+
+<div class="page-header">
+  <h1>✦ To-Do List</h1>
+  <p>Capture everything. Focus on what matters. Accomplish more.</p>
+</div>
+
+<div class="todo-container">
+
+  <!-- Add task -->
+  <div class="glass-card add-task-box">
+    <div class="add-task-row">
+      <input type="text" class="input-field" id="task-input"
+             placeholder="What do you want to accomplish today?" maxlength="120" />
+      <button class="btn btn-primary" onclick="addTask()" style="white-space:nowrap">
+        <i class="fa-solid fa-plus"></i> Add Task
+      </button>
+    </div>
+
+    <div class="priority-selector">
+      <label>Priority:</label>
+      <button class="priority-btn p-low active"   data-p="low"    onclick="setPriority('low')">● Low</button>
+      <button class="priority-btn p-medium"        data-p="medium" onclick="setPriority('medium')">● Medium</button>
+      <button class="priority-btn p-high"          data-p="high"   onclick="setPriority('high')">● High</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="todo-stats">
+    <div class="glass-card todo-stat">
+      <div class="todo-stat-num" id="s-total">0</div>
+      <div class="todo-stat-lbl">Total</div>
+    </div>
+    <div class="glass-card todo-stat">
+      <div class="todo-stat-num" id="s-done">0</div>
+      <div class="todo-stat-lbl">Completed</div>
+    </div>
+    <div class="glass-card todo-stat">
+      <div class="todo-stat-num" id="s-pending">0</div>
+      <div class="todo-stat-lbl">Pending</div>
+    </div>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="glass-card progress-section">
+    <div class="progress-header">
+      <span id="progress-msg">No tasks yet — add one above!</span>
+      <span class="progress-pct" id="progress-pct">0%</span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="todo-progress-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-row">
+    <span>Filter:</span>
+    <button class="filter-btn active" data-filter="all"       onclick="setFilter('all')">All</button>
+    <button class="filter-btn"        data-filter="pending"   onclick="setFilter('pending')">Pending</button>
+    <button class="filter-btn"        data-filter="completed" onclick="setFilter('completed')">Completed</button>
+    <button class="filter-btn"        data-filter="high"      onclick="setFilter('high')">🔴 High</button>
+    <button class="filter-btn"        data-filter="medium"    onclick="setFilter('medium')">🟣 Medium</button>
+    <button class="filter-btn"        data-filter="low"       onclick="setFilter('low')">🟢 Low</button>
+    <button class="btn btn-ghost btn-sm" onclick="clearCompleted()" style="margin-left:auto">
+      <i class="fa-solid fa-broom"></i> Clear Done
+    </button>
+  </div>
+
+  <!-- Task list -->
+  <div class="tasks-list" id="tasks-list"></div>
+
+  <!-- Empty state -->
+  <div class="empty-state" id="todo-empty" style="display:none">
+    <i class="fa-solid fa-clipboard-list"></i>
+    <p>No tasks here yet. Add your first task above and start your flow!</p>
+  </div>
+
+</div>
+
+<footer>
+  <p>Designed and Developed with 💜 by <span>Mini</span> &nbsp;·&nbsp; AuraFlow © 2025</p>
+</footer>
+
+<button class="music-btn" onclick="openLofi()"><i class="fa-solid fa-headphones"></i></button>
+
+<script src="script.js"></script>
+<script>
+  /* ── To-Do Logic ── */
+  let tasks = loadData('auraflow-tasks', []);
+  let selectedPriority = 'low';
+  let currentFilter    = 'all';
+  let editingId        = null;
+
+  /* Priority selector */
+  function setPriority(p) {
+    selectedPriority = p;
+    document.querySelectorAll('.priority-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.p === p);
+    });
+  }
+
+  /* Filter */
+  function setFilter(f) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.filter === f);
+    });
+    renderTasks();
+  }
+
+  /* Enter key */
+  document.getElementById('task-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+
+  function addTask() {
+    const input = document.getElementById('task-input');
+    const text  = input.value.trim();
+    if (!text) { input.focus(); input.classList.add('shake'); setTimeout(() => input.classList.remove('shake'), 400); return; }
+
+    const task = {
+      id:       Date.now(),
+      text,
+      priority: selectedPriority,
+      done:     false,
+      createdAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    };
+
+    tasks.unshift(task);
+    saveTasks();
+    input.value = '';
+    renderTasks();
+  }
+
+  function toggleTask(id) {
+    const t = tasks.find(t => t.id === id);
+    if (t) { t.done = !t.done; saveTasks(); renderTasks(); }
+  }
+
+  function deleteTask(id) {
+    const el = document.getElementById('task-' + id);
+    if (el) {
+      el.classList.add('removing');
+      setTimeout(() => {
+        tasks = tasks.filter(t => t.id !== id);
+        saveTasks();
+        renderTasks();
+      }, 300);
+    }
+  }
+
+  function startEdit(id) {
+    editingId = id;
+    renderTasks();
+    const input = document.getElementById('edit-' + id);
+    if (input) { input.focus(); input.select(); }
+  }
+
+  function saveEdit(id) {
+    const input = document.getElementById('edit-' + id);
+    if (!input) return;
+    const t = tasks.find(t => t.id === id);
+    if (t && input.value.trim()) {
+      t.text = input.value.trim();
+      saveTasks();
+    }
+    editingId = null;
+    renderTasks();
+  }
+
+  function clearCompleted() {
+    tasks = tasks.filter(t => !t.done);
+    saveTasks();
+    renderTasks();
+  }
+
+  function saveTasks() { saveData('auraflow-tasks', tasks); }
+
+  function getFilteredTasks() {
+    switch (currentFilter) {
+      case 'pending':   return tasks.filter(t => !t.done);
+      case 'completed': return tasks.filter(t => t.done);
+      case 'high':      return tasks.filter(t => t.priority === 'high');
+      case 'medium':    return tasks.filter(t => t.priority === 'medium');
+      case 'low':       return tasks.filter(t => t.priority === 'low');
+      default:          return tasks;
+    }
+  }
+
+  const PRIORITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High' };
+
+  function renderTasks() {
+    const list    = document.getElementById('tasks-list');
+    const empty   = document.getElementById('todo-empty');
+    const filtered = getFilteredTasks();
+
+    const total   = tasks.length;
+    const done    = tasks.filter(t => t.done).length;
+    const pending = total - done;
+    const pct     = total ? Math.round((done / total) * 100) : 0;
+
+    document.getElementById('s-total').textContent   = total;
+    document.getElementById('s-done').textContent    = done;
+    document.getElementById('s-pending').textContent = pending;
+    document.getElementById('progress-pct').textContent = pct + '%';
+    document.getElementById('todo-progress-bar').style.width = pct + '%';
+
+    const msg = total
+      ? `${done} out of ${total} task${total !== 1 ? 's' : ''} completed`
+      : `No tasks yet — add one above!`;
+    document.getElementById('progress-msg').textContent = msg;
+
+    if (filtered.length === 0) {
+      list.innerHTML = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    list.innerHTML = filtered.map((t, i) => {
+      const isEditing = editingId === t.id;
+
+      return `
+        <div class="glass-card task-item ${t.done ? 'done' : ''}"
+             id="task-${t.id}"
+             style="animation-delay:${i * 0.05}s">
+          <div class="priority-dot ${t.priority}"></div>
+          <div class="task-checkbox" onclick="toggleTask(${t.id})" title="${t.done ? 'Mark undone' : 'Mark done'}">
+            ${t.done ? '<i class="fa-solid fa-check"></i>' : ''}
+          </div>
+          <div class="task-content">
+            ${isEditing
+              ? `<input class="edit-input" id="edit-${t.id}"
+                        value="${escHtml(t.text)}"
+                        onblur="saveEdit(${t.id})"
+                        onkeydown="if(event.key==='Enter')saveEdit(${t.id});if(event.key==='Escape'){editingId=null;renderTasks();}" />`
+              : `<div class="task-text">${escHtml(t.text)}</div>`
+            }
+            <div class="task-bottom">
+              <span class="task-date">${t.createdAt}</span>
+              <span class="badge ${t.priority === 'high' ? 'badge-pink' : t.priority === 'medium' ? 'badge-purple' : 'badge-green'}" style="font-size:0.65rem;padding:0.15rem 0.5rem">
+                ${PRIORITY_LABELS[t.priority]}
+              </span>
+            </div>
+          </div>
+          <div class="task-actions">
+            ${!t.done && !isEditing
+              ? `<button class="btn btn-ghost btn-icon btn-sm" onclick="startEdit(${t.id})" title="Edit">
+                   <i class="fa-solid fa-pen"></i>
+                 </button>`
+              : ''
+            }
+            <button class="btn btn-danger btn-icon btn-sm" onclick="deleteTask(${t.id})" title="Delete">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escHtml(s) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(s));
+    return d.innerHTML;
+  }
+
+  // Init
+  renderTasks();
+</script>
+</body>
+</html>
